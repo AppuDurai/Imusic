@@ -1,0 +1,68 @@
+name: Imusic
+options:
+  deploymentTarget:
+    iOS: 15.0
+  groupSort: alphabetical
+
+packages:
+  GRDB:
+    url: https://github.com/groue/GRDB.swift.git
+    from: "6.29.3"
+
+targets:
+  Imusic:
+    type: application
+    platform: iOS
+    sources:
+      - path: Imusic
+    dependencies:
+      - package: GRDB
+        product: GRDB
+    info:
+      path: Imusic/Info.plist
+      properties:
+        CFBundleDisplayName: Imusic
+        CFBundleIdentifier: com.imusic.player
+        CFBundleName: Imusic
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "2"
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIBackgroundModes:
+          - audio
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        ITSAppUsesNonExemptEncryption: false
+        UIAppFonts:
+          - Inter-Regular.otf
+          - Inter-SemiBold.otf
+          - JetBrainsMono-Regular.ttf
+          - JetBrainsMono-Bold.ttf
+          - BarlowCondensed-SemiBold.ttf
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Audio
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.audio
+              - com.apple.m4a-audio
+              - public.mp3
+              - org.xiph.flac
+              - com.microsoft.waveform-audio
+              - public.aiff-audio
+        CFBundleURLTypes:
+          - CFBundleURLName: com.imusic.player
+            CFBundleURLSchemes:
+              - imusic
+
+  ImusicTests:
+    type: unit-test
+    platform: iOS
+    sources:
+      - path: ImusicTests
+    dependencies:
+      - target: Imusic
+    settings:
+      base:
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Imusic.app/Imusic"
+        BUNDLE_LOADER: "$(TEST_HOST)"
