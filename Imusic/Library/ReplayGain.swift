@@ -76,7 +76,7 @@ final class ReplayGainScanner {
               let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 48_000, channels: 2, interleaved: false),
               let reader = try? AVAssetReader(asset: asset) else { return nil }
 
-        let output = AVAssetReaderTrackOutput(track: track, outputFormat: format)
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: format.settings)
         output.alwaysCopiesSampleData = true
         reader.add(output)
         guard reader.startReading() else { return nil }
