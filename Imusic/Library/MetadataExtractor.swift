@@ -66,7 +66,7 @@ enum MetadataExtractor {
             case AVMetadataIdentifier.commonIdentifierArtist: track.artist = value
             case AVMetadataIdentifier.iTunesMetadataAlbumArtist: track.albumArtist = value
             case AVMetadataIdentifier.commonIdentifierAlbumName: track.album = value
-            case AVMetadataIdentifier.iTunesMetadataGenre: track.genre = value
+            case AVMetadataIdentifier.iTunesMetadataUserGenre: track.genre = value
             case AVMetadataIdentifier.commonIdentifierCreationDate: track.year = value
             default: break
             }
