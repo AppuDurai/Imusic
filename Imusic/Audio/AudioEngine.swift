@@ -1,5 +1,58 @@
 import AVFoundation
+import AudioToolbox
 import Foundation
+
+/// Thin wrapper around Apple's Dynamics Processor Audio Unit (no dedicated AVAudioUnit subclass exists).
+final class LimiterNode: AVAudioUnitEffect {
+    convenience init() {
+        let description = AudioComponentDescription(
+            componentType: kAudioUnitType_Effect,
+            componentSubType: kAudioUnitSubType_DynamicsProcessor,
+            componentManufacturer: kAudioUnitManufacturer_Apple,
+            componentFlags: 0,
+            componentFlagsMask: 0
+        )
+        self.init(audioComponentDescription: description)
+    }
+
+    private func setParameter(_ address: AUParameterAddress, _ value: Float) {
+        auAudioUnit.parameterTree?.parameter(withAddress: address)?.value = value
+    }
+
+    private func parameterValue(_ address: AUParameterAddress) -> Float {
+        auAudioUnit.parameterTree?.parameter(withAddress: address)?.value ?? 0
+    }
+
+    var bypass: Bool {
+        get { auAudioUnit.shouldBypassEffect }
+        set { auAudioUnit.shouldBypassEffect = newValue }
+    }
+
+    var threshold: Float {
+        get { parameterValue(0) }
+        set { setParameter(0, newValue) }
+    }
+
+    var headRoom: Float {
+        get { parameterValue(1) }
+        set { setParameter(1, newValue) }
+    }
+
+    var attackTime: Float {
+        get { parameterValue(4) }
+        set { setParameter(4, newValue) }
+    }
+
+    var releaseTime: Float {
+        get { parameterValue(5) }
+        set { setParameter(5, newValue) }
+    }
+
+    var compressionRatio: Float {
+        get { parameterValue(2) }
+        set { setParameter(2, newValue) }
+    }
+}
 
 /// Streaming decoder: turns AVAssetReader output into fixed-size PCM chunks.
 final class PCMDecoder {
@@ -89,7 +142,7 @@ final class AudioEngine {
     private var dampEQ: AVAudioUnitEQ?
     private var dryGain: AVAudioUnitEQ?
     private var wetGain: AVAudioUnitEQ?
-    private var limiterNode: AVAudioUnitDynamicsProcessor?
+    private var limiterNode: LimiterNode?
     private var pitchNode: AVAudioUnitTimePitch?
     private var attachedDSPNodes: [AVAudioNode] = []
 
@@ -151,7 +204,7 @@ final class AudioEngine {
         let damp = AVAudioUnitEQ(numberOfBands: 1)
         let dry = AVAudioUnitEQ(numberOfBands: 1)
         let wet = AVAudioUnitEQ(numberOfBands: 1)
-        let limiter = AVAudioUnitDynamicsProcessor()
+        let limiter = LimiterNode()
         let pitch = AVAudioUnitTimePitch()
 
         let nodes: [AVAudioNode] = [preamp, tone, parametric, filter, preDelay, echo, reverb, damp, dry, wet, limiter, pitch]
