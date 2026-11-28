@@ -4,7 +4,7 @@ import Foundation
 
 /// Thin wrapper around Apple's Dynamics Processor Audio Unit (no dedicated AVAudioUnit subclass exists).
 final class LimiterNode: AVAudioUnitEffect {
-    convenience init() {
+    override convenience init() {
         let description = AudioComponentDescription(
             componentType: kAudioUnitType_Effect,
             componentSubType: kAudioUnitSubType_DynamicsProcessor,
@@ -21,11 +21,6 @@ final class LimiterNode: AVAudioUnitEffect {
 
     private func parameterValue(_ address: AUParameterAddress) -> Float {
         auAudioUnit.parameterTree?.parameter(withAddress: address)?.value ?? 0
-    }
-
-    var bypass: Bool {
-        get { auAudioUnit.shouldBypassEffect }
-        set { auAudioUnit.shouldBypassEffect = newValue }
     }
 
     var threshold: Float {
