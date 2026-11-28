@@ -272,10 +272,10 @@ private struct TonePage: View {
                 SectionTitle(text: "Filter")
                 HStack(spacing: 18) {
                     Knob(value: binding(\.filterCutoff), range: 0...20000, label: "Cutoff", step: 100,
-                         toggleable: true, neutral: 0, onValue: 1000,
+                         neutral: 0, toggleable: true, onValue: 1000,
                          formatter: { $0 <= 0 ? "Off" : String(format: "%.1f kHz", $0 / 1000) })
                     Knob(value: binding(\.filterQ), range: 0...6, label: "Q", step: 0.1,
-                         toggleable: false, neutral: 0.7,
+                         neutral: 0.7, toggleable: false,
                          formatter: { $0 <= 0 ? "Auto" : String(format: "%.1f", $0) })
                 }
                 Text("Cutoff at 0 = filter off. Double-tap a dial to bypass or restore; long-press to reset (Q returns to 0.7).")
@@ -413,7 +413,7 @@ private struct DynamicsPage: View {
                     get: { Float(doubleBinding(\.replayGainTarget).wrappedValue) },
                     set: { doubleBinding(\.replayGainTarget).wrappedValue = Double($0) }
                 ), range: -30...(-12), label: "Target LUFS", step: 0.5,
-                   toggleable: false, neutral: -18,
+                   neutral: -18, toggleable: false,
                    formatter: { String(format: "%.1f LUFS", $0) })
 
                 if let track = player.currentTrack, binding(\.replayGainMode).wrappedValue != "off" {
@@ -425,7 +425,7 @@ private struct DynamicsPage: View {
                 SectionTitle(text: "Limiter")
                 OrangeToggle(isOn: boolBinding(\.limiterEnabled), label: "Enable brick-wall limiter")
                 Knob(value: floatBinding(\.limiterThreshold), range: -24...0, label: "Threshold", step: 0.5,
-                     toggleable: false, neutral: -3,
+                     neutral: -3, toggleable: false,
                      formatter: { String(format: "%.1f dB", $0) })
 
                 VStack(spacing: 4) {

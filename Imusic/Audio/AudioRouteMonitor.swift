@@ -75,7 +75,7 @@ final class AudioRouteMonitor: ObservableObject {
         info.deviceName = output?.portName ?? "Device Speaker"
         info.portType = Self.friendlyPort(output?.portType)
         info.outputSampleRate = session.sampleRate
-        let channels = max(2, output?.numberOfChannels ?? 2)
+        let channels = max(2, session.outputNumberOfChannels)
         info.pcmBitrate = info.outputSampleRate * 16 * Double(channels) / 1000
 
         if let track = currentTrack {

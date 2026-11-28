@@ -56,7 +56,7 @@ struct Track: Codable, FetchableRecord, PersistableRecord, Identifiable, Equatab
     private static func resolve(_ data: Data) -> URL? {
         var stale = false
         return try? URL(resolvingBookmarkData: data,
-                        options: [.withSecurityScope],
+                        options: [],
                         relativeTo: nil,
                         bookmarkDataIsStale: &stale)
     }
@@ -171,4 +171,12 @@ struct ImportSummary {
     var added: Int = 0
     var skipped: Int = 0
     var failed: [String] = []
+}
+
+extension ImportSummary {
+    static func += (lhs: inout ImportSummary, rhs: ImportSummary) {
+        lhs.added += rhs.added
+        lhs.skipped += rhs.skipped
+        lhs.failed.append(contentsOf: rhs.failed)
+    }
 }

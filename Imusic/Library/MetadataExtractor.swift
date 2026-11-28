@@ -44,7 +44,7 @@ enum MetadataExtractor {
         var artwork: Data?
         if url.pathExtension.lowercased() == "flac", let flac = FLACMetadata.parse(url: url) {
             track.sampleRate = Double(flac.sampleRate)
-            track.bitDepth = flac.bitDepth
+            track.bitDepth = flac.bitsPerSample
             track.channels = flac.channels
             if let duration = flac.duration { track.duration = duration }
             track.replayGain = flac.trackGain ?? flac.albumGain
@@ -64,9 +64,9 @@ enum MetadataExtractor {
             switch item.identifier {
             case AVMetadataIdentifier.commonIdentifierTitle: track.title = value
             case AVMetadataIdentifier.commonIdentifierArtist: track.artist = value
-            case AVMetadataIdentifier.commonIdentifierAlbumArtist: track.albumArtist = value
+            case AVMetadataIdentifier.iTunesMetadataAlbumArtist: track.albumArtist = value
             case AVMetadataIdentifier.commonIdentifierAlbumName: track.album = value
-            case AVMetadataIdentifier.commonIdentifierGenre: track.genre = value
+            case AVMetadataIdentifier.iTunesMetadataGenre: track.genre = value
             case AVMetadataIdentifier.commonIdentifierCreationDate: track.year = value
             default: break
             }
@@ -88,11 +88,13 @@ enum MetadataExtractor {
         }
 
         if track.sampleRate == 0, let audioTrack = asset.tracks(withMediaType: .audio).first,
-           let desc = audioTrack.formatDescriptions.first as? CMAudioFormatDescription,
-           let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(desc) {
-            track.sampleRate = asbd.pointee.mSampleRate
-            track.channels = Int(asbd.pointee.mChannelsPerFrame)
-            if asbd.pointee.mBitsPerChannel > 0 { track.bitDepth = Int(asbd.pointee.mBitsPerChannel) }
+           let formatDescription = audioTrack.formatDescriptions.first {
+            let desc = formatDescription as! CMAudioFormatDescription
+            if let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(desc) {
+                track.sampleRate = asbd.pointee.mSampleRate
+                track.channels = Int(asbd.pointee.mChannelsPerFrame)
+                if asbd.pointee.mBitsPerChannel > 0 { track.bitDepth = Int(asbd.pointee.mBitsPerChannel) }
+            }
         }
         return ExtractedMetadata(track: track, artwork: artwork)
     }

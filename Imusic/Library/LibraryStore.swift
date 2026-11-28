@@ -98,7 +98,7 @@ final class LibraryStore: ObservableObject {
             }
         }
         migrator.registerMigration("v2_dsp") { db in
-            try db.alter(table: "tracks", ifNotExists: false) { t in
+            try db.alter(table: "tracks") { t in
                 t.add(column: "albumReplayGain", .double)
             }
             try db.create(table: "dsp_state", ifNotExists: true) { t in
@@ -180,7 +180,7 @@ final class LibraryStore: ObservableObject {
 
     func rememberFolder(from url: URL) {
         let folder = url.hasDirectoryPath ? url : url.deletingLastPathComponent()
-        guard let data = try? folder.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil) else { return }
+        guard let data = try? folder.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) else { return }
         try? dbQueue.write { db in
             guard var settings = try AppSettings.fetchOne(db, key: 1) else { return }
             settings.lastFolderBookmark = data
@@ -245,7 +245,7 @@ final class LibraryStore: ObservableObject {
         defer { if access { url.stopAccessingSecurityScopedResource() } }
 
         let key = mode == .link ? url.absoluteString : url.lastPathComponent
-        let exists = try dbQueue.read { db in
+        let exists = try await dbQueue.read { db in
             try Track.filter(Column("url") == key).fetchCount(db) > 0
         }
         if exists { return ImportSummary(skipped: 1) }
@@ -255,7 +255,7 @@ final class LibraryStore: ObservableObject {
         var relative = url.lastPathComponent
 
         if mode == .link {
-            bookmark = try url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil)
+            bookmark = try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
             storedURL = url
             relative = url.path
         } else if !url.path.hasPrefix(musicRoot().path) {
@@ -298,7 +298,7 @@ final class LibraryStore: ObservableObject {
             }
         }
 
-        try dbQueue.write { db in
+        try await dbQueue.write { db in
             try extracted.track.insert(db)
             extracted.track.id = db.lastInsertedRowID
             try extracted.track.update(db)
@@ -317,14 +317,14 @@ final class LibraryStore: ObservableObject {
         guard let gain = await scanner.scan(url: url, targetLUFS: settings.replayGainTarget) else { return }
         var updated = track
         updated.replayGain = gain
-        try? dbQueue.write { db in try updated.update(db) }
+        try? await dbQueue.write { db in try updated.update(db) }
         refresh()
     }
 
     func scanAllReplayGain() {
         Task { [weak self] in
             guard let self = self else { return }
-            let snapshot = try? self.dbQueue.read { try Track.fetchAll($0) }
+            let snapshot = try? await self.dbQueue.read { try Track.fetchAll($0) }
             for track in snapshot ?? [] where track.replayGain == nil {
                 await self.scanReplayGainIfNeeded(track: track)
             }
@@ -362,7 +362,7 @@ final class LibraryStore: ObservableObject {
         var updated = track
         updated.url = url.absoluteString
         updated.storageMode = ImportMode.link.rawValue
-        updated.bookmark = try? url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil)
+        updated.bookmark = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
         try? dbQueue.write { db in try updated.update(db) }
         refresh()
     }
@@ -472,7 +472,7 @@ final class LibraryStore: ObservableObject {
             let mean = albumTracks.compactMap { $0.replayGain }.reduce(0, +) / Double(albumTracks.count)
             var updated = track
             updated.albumReplayGain = mean
-            try? dbQueue.write { db in try updated.update(db) }
+            try? await dbQueue.write { db in try updated.update(db) }
             refresh()
             return
         }
@@ -480,7 +480,7 @@ final class LibraryStore: ObservableObject {
               let gain = await scanner.scan(url: url, targetLUFS: dsp.replayGainTarget) else { return }
         var updated = track
         updated.albumReplayGain = gain
-        try? dbQueue.write { db in try updated.update(db) }
+        try? await dbQueue.write { db in try updated.update(db) }
         refresh()
     }
 
@@ -502,7 +502,7 @@ final class LibraryStore: ObservableObject {
 
     func loadPlaybackState() -> (ids: [Int64], index: Int, position: Double) {
         let fetched = try? dbQueue.read { db in try PlaybackStateRow.fetchOne(db, key: 1) }
-        guard let row = fetched?.flatMap({ $0 }) else { return ([], 0, 0) }
+        guard let row = fetched.flatMap({ $0 }) else { return ([], 0, 0) }
         return (row.ids, row.currentIndex, row.position)
     }
 
@@ -511,7 +511,7 @@ final class LibraryStore: ObservableObject {
     func relinkFolder(with folder: URL, mode: ImportMode) {
         let access = folder.startAccessingSecurityScopedResource()
         defer { if access { folder.stopAccessingSecurityScopedResource() } }
-        guard let bookmark = try? folder.bookmarkData(options: [.withSecurityScope],
+        guard let bookmark = try? folder.bookmarkData(options: [],
                                                       includingResourceValuesForKeys: nil,
                                                       relativeTo: nil) else { return }
         do {

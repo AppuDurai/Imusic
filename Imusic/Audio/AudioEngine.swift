@@ -63,7 +63,7 @@ final class PCMDecoder {
             throw NSError(domain: "Imusic", code: 1, userInfo: [NSLocalizedDescriptionKey: "No audio track"])
         }
         let reader = try AVAssetReader(asset: asset)
-        let output = AVAssetReaderTrackOutput(track: track, outputFormat: format)
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: format.settings)
         output.alwaysCopiesSampleData = true
         if start > 0 {
             reader.timeRange = CMTimeRange(start: CMTime(seconds: start, preferredTimescale: 600), duration: CMTime.positiveInfinity)
@@ -275,11 +275,11 @@ final class AudioEngine {
         }
         filterEQ?.bands[1].bypass = true
 
-        preDelayNode?.delayTime = dsp.preDelay / 1000
+        preDelayNode?.delayTime = Double(dsp.preDelay) / 1000
         preDelayNode?.wetDryMix = 100
         preDelayNode?.bypass = dsp.preDelay <= 0
 
-        echoNode?.delayTime = dsp.echoDelay / 1000
+        echoNode?.delayTime = Double(dsp.echoDelay) / 1000
         echoNode?.feedback = dsp.echoFeedback * 100
         echoNode?.lowPassCutoff = 8000
         echoNode?.wetDryMix = 100
@@ -380,7 +380,8 @@ final class AudioEngine {
     }
 
     func currentTime() -> TimeInterval {
-        guard let time = player.currentTime, time.sampleTime > 0 else { return startOffset }
+        guard let nodeTime = player.lastRenderTime,
+              let time = player.playerTime(forNodeTime: nodeTime) else { return startOffset }
         return startOffset + Double(time.sampleTime) / time.sampleRate
     }
 
