@@ -56,7 +56,7 @@ targets:
               - imusic
 
   ImusicTests:
-    type: unit-test
+    type: bundle.unit-test
     platform: iOS
     sources:
       - path: ImusicTests
